@@ -6,8 +6,22 @@ interface formMetaProps {
 interface formFieldsProps {
   id: string
   label: string
-  renderer: string
+  renderer?: string
+  inputType?: string
   placeholder: string
+  defaultValue?: string | number | boolean
+  props?: {
+    minRows?: number
+    maxRows?: number
+    maxDate?: Date
+    placeholder?: string
+    data?: [{ label: string; value: string }]
+  }
+  visibleWhen?:{
+    fieldId: string
+    op: 'equals' | 'notEquals' | 'greaterThan' | 'lessThan' | 'includes' | 'notIncludes'
+    value: string
+  }
   rules?: {
     required: string
     validate?: { (value: any): boolean | string }
@@ -15,33 +29,42 @@ interface formFieldsProps {
     minLength?: { value: number; message: string }
     maxLength?: { value: number; message: string }
   }
-  props?: {
-    minRows?: number
-    maxRows?: number
-  }
 }
 interface layoutProps {
   kind: string
+  spacing?: string
   title?: string
-  spacing: string
   cols?: number
   withDivider?: boolean
   collapsible?: boolean
-  children: [
-    {
-      kind: string
-      cols?: number
-      spacing?: string
-      fieldId?: string
-      children?: [{ kind: string; fieldId: string; colSpan?: number }]
-    },
-  ]
+  colSpan?: number
+  // children: [
+  //   {
+  //     kind: string
+  //     fieldId?: string
+  //     cols?: number
+  //     spacing?: string
+  //     colSpan?: number
+  //     children?: [
+  //       {
+  //         kind: string
+  //         fieldId: string
+  //         colSpan?: number
+  //         cols?: number
+  //         spacing?: string
+  //         children?: [{ kind: string; fieldId: string; colSpan?: number }]
+  //       },
+  //     ]
+  //   },
+  // ]
+
 }
 interface FormBuilderProps {
   formProps: {
     id: string
     meta: formMetaProps
     fields: formFieldsProps
-    layout?: Array<any>
+    layout?: [layoutProps]
   }
 }
+export type { FormBuilderProps }

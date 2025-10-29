@@ -11,3 +11,50 @@
   border-radius: 5px;
   padding: 15px;
 }
+/*Layout Kinds for the forms*/
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+.section {
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  display: block;
+  width: 100%;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+}
+
+/* layout spacing*/
+.sm {
+  gap: 8px;
+}
+.md {
+  gap: 16px;
+}
+.lg {
+  gap: 24px;
+}
+
+/*Layout columns*/
+.cols-1 {
+  grid-column: span 1;
+}
+.cols-2 {
+  grid-column: span 2;
+}
+.cols-3 {
+  grid-column: span 3;
+}
+.cols-4 {
+  grid-column: span 4;
+}
+
+/* Divider style */
+.with-divider {
+  border-top: 1px solid #ccc;
+  padding-top: 10px;
+  margin-top: 10px;
+}

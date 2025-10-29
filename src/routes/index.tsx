@@ -1,6 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 import FormBuilder from '@/components/form'
-import { agentUpdateSchema, contactFormSchema } from '@/Types/formSchemas'
+import {
+  addressFormSchema,
+  agentUpdateSchema,
+  contactFormSchema,
+  insuranceQuoteSchema,
+  jobApplicationSchema,
+  productFormSchema,
+  registrationFormSchema,
+} from '@/Types/formSchemas'
 
 export const Route = createFileRoute('/')({
   component: App,
@@ -8,9 +16,14 @@ export const Route = createFileRoute('/')({
 
 function App() {
   return (
-    <div className="App">
+    <div>
       <FormBuilder formProps={contactFormSchema} />
+      <FormBuilder formProps={registrationFormSchema} />
       <FormBuilder formProps={agentUpdateSchema} />
+      <FormBuilder formProps={productFormSchema} />
+      <FormBuilder formProps={addressFormSchema} />
+      <FormBuilder formProps={jobApplicationSchema} />
+      <FormBuilder formProps={insuranceQuoteSchema} />
     </div>
   )
 }
