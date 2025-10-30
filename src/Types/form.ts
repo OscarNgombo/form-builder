@@ -1,47 +1,96 @@
-interface formMetaProps {
+export interface FormMeta {
   title: string
-  subtitle: string
+  subtitle?: string
 }
 
-interface formFieldsProps {
+export interface RulePattern {
+  value: RegExp
+  message: string
+}
+
+export interface RuleLength {
+  value: number
+  message: string
+}
+
+export interface FieldRules {
+  required?: string
+  validate?: (value: any, formValues?: Record<string, any>) => boolean | string
+  pattern?: RulePattern
+  minLength?: RuleLength
+  maxLength?: RuleLength
+  min?: number
+  max?: number
+}
+
+export interface VisibleWhen {
+  field: string
+  op: 'equals' | 'not_equals' | 'in' | 'not_in' | string
+  value: any
+}
+
+export interface SelectOption {
+  label: string
+  value: string
+}
+
+export interface FieldPropsOptions {
+  data?: SelectOption[] | string[]
+  options?: SelectOption[]
+  minRows?: number
+  maxRows?: number
+  placeholder?: string
+  min?: number
+  max?: number
+  precision?: number
+  searchable?: boolean
+  maxValues?: number
+  maxSize?: number
+  suffix?: string
+  step?: number
+  maxDate?: Date
+}
+
+export interface FormField {
   id: string
   label: string
-  renderer: string
-  placeholder: string
-  rules?: {
-    required: string
-    validate?: { (value: any): boolean | string }
-    pattern?: { value: RegExp; message: string }
-    minLength?: { value: number; message: string }
-    maxLength?: { value: number; message: string }
-  }
-  props?: {
-    minRows?: number
-    maxRows?: number
-  }
+  renderer?: string
+  placeholder?: string
+  inputType?: string
+  defaultValue?: any
+  rules?: FieldRules
+  visibleWhen?: VisibleWhen
+  props?: FieldPropsOptions
 }
-interface layoutProps {
+
+export type LayoutChild = {
   kind: string
+  cols?: number
+  spacing?: string
+  fieldId?: string
+  colSpan?: number
+  children?: LayoutChild[]
+  id?: string
+}
+
+export interface LayoutProps {
+  kind: string
+  id?: string
   title?: string
-  spacing: string
+  spacing?: string
   cols?: number
   withDivider?: boolean
   collapsible?: boolean
-  children: [
-    {
-      kind: string
-      cols?: number
-      spacing?: string
-      fieldId?: string
-      children?: [{ kind: string; fieldId: string; colSpan?: number }]
-    },
-  ]
+  children: LayoutChild[]
 }
-interface FormBuilderProps {
-  formProps: {
-    id: string
-    meta: formMetaProps
-    fields: formFieldsProps
-    layout?: Array<any>
-  }
+
+export interface FormProps {
+  id: string
+  meta: FormMeta
+  fields: Record<string, FormField> | FormField[]
+  layout?: LayoutProps[]
+}
+
+export interface FormBuilderProps {
+  formProps: FormProps
 }
