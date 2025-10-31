@@ -25,7 +25,7 @@ export interface FieldRules {
 
 export interface VisibleWhen {
   field: string
-  op: 'equals' | 'not_equals' | 'in' | 'not_in' | string
+  op: 'equals' | 'not_equals' | 'in' | 'not_in'
   value: any
 }
 
@@ -59,7 +59,7 @@ export interface FormField {
   inputType?: string
   defaultValue?: any
   rules?: FieldRules
-  visibleWhen?: VisibleWhen
+  visibleWhen?: VisibleWhen | VisibleWhen[]
   props?: FieldPropsOptions
 }
 
@@ -71,6 +71,8 @@ export type LayoutChild = {
   colSpan?: number
   children?: LayoutChild[]
   id?: string
+  className?: string
+  styles?: Record<string, any>
 }
 
 export interface LayoutProps {
@@ -82,6 +84,8 @@ export interface LayoutProps {
   withDivider?: boolean
   collapsible?: boolean
   children: LayoutChild[]
+  className?: string
+  styles?: Record<string, any>
 }
 
 export interface FormProps {

@@ -10,6 +10,8 @@ import {
   productFormSchema,
   registrationFormSchema,
 } from '@/Types/formSchemas'
+import type { FormField } from '@/Types/form'
+import { SelectInput } from '@/components/fields'
 
 function App() {
   const forms = [
@@ -26,24 +28,33 @@ function App() {
 
   const selectedForm = forms.find((f) => f.id === selectedFormId) ?? forms[0]
 
+  const selectProps: FormField = {
+    id: 'form-select',
+    inputType: 'select',
+    label: 'Select a form to preview',
+    placeholder: 'Select a form',
+    props: {
+      data: forms.map((form) => ({
+        label: form.meta.title,
+        value: form.id,
+      })),
+    },
+  }
   return (
     <div className="App">
-      <label htmlFor="form-select" style={{ display: 'block', marginBottom: 8, fontWeight: 'bold' }}>
+      <label
+        htmlFor="form-select"
+        style={{ display: 'block', marginBottom: 8, fontWeight: 'bold' }}
+      >
         Select a form to preview
       </label>
-      <select
-        id="form-select"
+      <SelectInput
+        field={selectProps}
+        {...selectProps}
         value={selectedFormId}
-        onChange={(e) => setSelectedFormId(e.target.value)}
-        aria-label="Select form"
-        style={{ marginBottom: 16 }}
-      >
-        {forms.map((f) => (
-          <option key={f.id} value={f.id}>
-            {f.meta?.title ?? f.id}
-          </option>
-        ))}
-      </select>
+        onChange={(val) => setSelectedFormId(val)}
+        onBlur={() => {}}
+      />
 
       {selectedForm ? (
         <FormBuilder key={selectedForm.id} formProps={selectedForm} />

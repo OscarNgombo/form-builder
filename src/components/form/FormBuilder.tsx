@@ -1,8 +1,12 @@
 import { useMemo, useRef, useState, useEffect } from 'react'
 import styles from './index.module.css'
 import type { FormBuilderProps, FormField } from '../../Types/form'
+import { FieldRenderer } from './FieldRenderer'
+import { validateField as validateFieldRule } from '../../validators/fieldValidators'
+import { evaluateVisible } from '../../utils/fieldHelpers'
 
 export default function FormBuilder({ formProps }: FormBuilderProps) {
+  
   const fieldsMap: Record<string, FormField> = useMemo(() => {
     return Array.isArray(formProps.fields)
       ? Object.fromEntries(
@@ -68,347 +72,8 @@ export default function FormBuilder({ formProps }: FormBuilderProps) {
     })
   }
 
-  const evaluateVisible = (visibleWhen: any | undefined) => {
-    if (!visibleWhen) return true
-    const dep = visibleWhen.field
-    const op = visibleWhen.op
-    const val = visibleWhen.value
-    const current = formState[dep]
-    switch (op) {
-      case 'equals':
-        return current === val
-      case 'not_equals':
-        return current !== val
-      case 'in':
-        return Array.isArray(val) ? val.includes(current) : false
-      case 'not_in':
-        return Array.isArray(val) ? !val.includes(current) : true
-      default:
-        return current === val
-    }
-  }
-
-  const renderFieldBlock = (fieldId: string) => {
-    const field = fieldsMap[fieldId]
-    if (!field) return null
-    if (!evaluateVisible(field.visibleWhen)) return null
-    const key = `${fieldId}`
-    const value = formState[fieldId]
-    const name = fieldId
-
-    return (
-      <div key={key} className={styles['form-field']}>
-        {field.renderer === 'radio' ? null : field.renderer ===
-          'multiselect' ? (
-          <div id={`label-${key}`} className={styles['field-label']}>
-            {field.label}
-          </div>
-        ) : (
-          <label htmlFor={key}>{field.label}</label>
-        )}
-
-        {(field.renderer || field.inputType) === 'textarea' ? (
-          <textarea
-            id={key}
-            value={value}
-            className={styles['form-input']}
-            onChange={(e) => setFieldValue(fieldId, e.target.value)}
-            onBlur={() => runValidation(fieldId)}
-            aria-describedby={errors[fieldId] ? `error-${key}` : undefined}
-            maxLength={field.rules?.maxLength?.value}
-            minLength={field.rules?.minLength?.value}
-            rows={field.props?.minRows}
-            placeholder={field.placeholder}
-            required={!!field.rules?.required}
-          />
-        ) : (field.renderer || field.inputType) === 'select' ? (
-          <select
-            id={key}
-            className={styles['form-input']}
-            value={value ?? ''}
-            onChange={(e) => setFieldValue(fieldId, e.target.value)}
-            onBlur={() => runValidation(fieldId)}
-            aria-describedby={errors[fieldId] ? `error-${key}` : undefined}
-            required={!!field.rules?.required}
-            aria-label={field.placeholder}
-          >
-            <option value="" disabled hidden>
-              {field.placeholder ?? 'Select...'}
-            </option>
-            {field.props?.data?.map((option: any, idx: number) =>
-              typeof option === 'string' ? (
-                <option key={`${option}-${idx}`} value={option}>
-                  {option}
-                </option>
-              ) : (
-                <option
-                  key={option.value ?? `${option.label ?? 'option'}-${idx}`}
-                  value={option.value}
-                >
-                  {option.label}
-                </option>
-              ),
-            )}
-          </select>
-        ) : (field.renderer || field.inputType) === 'radio' ? (
-          <fieldset
-            className={styles['radio-group']}
-            aria-labelledby={`legend-${key}`}
-            aria-describedby={errors[fieldId] ? `error-${key}` : undefined}
-          >
-            <legend id={`legend-${key}`} className={styles['field-label']}>
-              {field.label}
-            </legend>
-            {field.props?.options && Array.isArray(field.props.options)
-              ? field.props.options.map((opt: any, idx: number) => {
-                  const option =
-                    typeof opt === 'string' ? { label: opt, value: opt } : opt
-                  const id = `${key}-option-${idx}`
-                  return (
-                    <div key={id} className={styles['radio-option']}>
-                      <label htmlFor={id}>{option.label}</label>
-                      <input
-                        id={id}
-                        name={name}
-                        type="radio"
-                        className={styles['form-input']}
-                        value={option.value}
-                        checked={value === option.value}
-                        onChange={() => {
-                          setFieldValue(fieldId, option.value)
-                          runValidation(fieldId)
-                        }}
-                        onBlur={() => runValidation(fieldId)}
-                        required={!!field.rules?.required}
-                        aria-describedby={
-                          errors[fieldId] ? `error-${key}` : undefined
-                        }
-                      />
-                    </div>
-                  )
-                })
-              : Object.entries(
-                  (field.props?.options as Record<string, any>) || {},
-                ).map(([optionKey, options]) => {
-                  const id = `${key}-${optionKey}`
-                  const optVal = options && (options.value ?? options)
-                  return (
-                    <div key={id} className={styles['radio-option']}>
-                      <label htmlFor={id}>{options.label ?? options}</label>
-                      <input
-                        id={id}
-                        name={name}
-                        type="radio"
-                        className={styles['form-input']}
-                        value={optVal}
-                        checked={value === optVal}
-                        onChange={() => {
-                          setFieldValue(fieldId, optVal)
-                          runValidation(fieldId)
-                        }}
-                        onBlur={() => runValidation(fieldId)}
-                        required={!!field.rules?.required}
-                        aria-describedby={
-                          errors[fieldId] ? `error-${key}` : undefined
-                        }
-                      />
-                    </div>
-                  )
-                })}
-          </fieldset>
-        ) : field.renderer === 'checkbox' ? (
-          <input
-            id={key}
-            type="checkbox"
-            checked={!!value}
-            className={styles['form-input']}
-            onChange={(e) => {
-              setFieldValue(fieldId, e.target.checked)
-              runValidation(fieldId)
-            }}
-            onBlur={() => runValidation(fieldId)}
-            required={!!field.rules?.required}
-            aria-describedby={errors[fieldId] ? `error-${key}` : undefined}
-          />
-        ) : field.renderer === 'switch' ? (
-          <label className={styles.switch} htmlFor={key}>
-            <input
-              id={key}
-              type="checkbox"
-              role="switch"
-              aria-checked={!!value}
-              checked={!!value}
-              onChange={(e) => {
-                setFieldValue(fieldId, e.target.checked)
-                runValidation(fieldId)
-              }}
-              onBlur={() => runValidation(fieldId)}
-              aria-describedby={errors[fieldId] ? `error-${key}` : undefined}
-            />
-            <span className={styles['switch-track']}>
-              <span className={styles['switch-thumb']} />
-            </span>
-          </label>
-        ) : field.renderer === 'multiselect' ? (
-          <select
-            id={key}
-            className={styles['form-input']}
-            multiple
-            value={Array.isArray(value) ? value : []}
-            onChange={(e) =>
-              setFieldValue(
-                fieldId,
-                Array.from(e.target.selectedOptions).map((o: any) => o.value),
-              )
-            }
-            required={!!field.rules?.required}
-            aria-labelledby={`label-${key}`}
-            aria-describedby={errors[fieldId] ? `error-${key}` : undefined}
-            onBlur={() => runValidation(fieldId)}
-          >
-            {field.props?.data?.map((option: any, idx: number) =>
-              typeof option === 'string' ? (
-                <option key={`${option}-${idx}`} value={option}>
-                  {option}
-                </option>
-              ) : (
-                <option
-                  key={option.value ?? `${option.label ?? 'option'}-${idx}`}
-                  value={option.value}
-                >
-                  {option.label}
-                </option>
-              ),
-            )}
-          </select>
-        ) : (
-          <input
-            id={key}
-            type={
-              field.inputType ? field.inputType : (field.renderer ?? 'text')
-            }
-            value={value}
-            className={styles['form-input']}
-            aria-describedby={errors[fieldId] ? `error-${key}` : undefined}
-            onBlur={() => runValidation(fieldId)}
-            onChange={(e) => {
-              const t = field.inputType ?? field.renderer
-              if (t === 'number')
-                setFieldValue(
-                  fieldId,
-                  e.target.value === '' ? '' : Number(e.target.value),
-                )
-              else setFieldValue(fieldId, e.target.value)
-            }}
-            placeholder={
-              (field.inputType || field.renderer) === 'date'
-                ? field.props?.placeholder
-                : field.placeholder
-            }
-            max={
-              (field.inputType || field.renderer) === 'date' &&
-              field.props?.maxDate
-                ? field.props?.maxDate.toISOString().split('T')[0]
-                : field.props?.max
-            }
-            min={field.props?.min}
-            required={!!field.rules?.required}
-            pattern={
-              field.rules?.pattern?.value
-                ? field.rules.pattern.value instanceof RegExp
-                  ? field.rules.pattern.value.source
-                  : String(field.rules.pattern.value)
-                : undefined
-            }
-            step={
-              field.props?.step ??
-              (field.props?.precision
-                ? Math.pow(10, -field.props.precision)
-                : undefined)
-            }
-            maxLength={field.props?.maxSize}
-          />
-        )}
-        {errors[fieldId] && (
-          <div
-            id={`error-${fieldId}`}
-            className={styles['field-error']}
-            role="alert"
-            aria-live="assertive"
-          >
-            <span>{errors[fieldId]}</span>
-          </div>
-        )}
-      </div>
-    )
-  }
-
   const validateField = (field: FormField, value: any): string | undefined => {
-    const rules: any = field.rules || {}
-    if (rules.required) {
-      const msg =
-        typeof rules.required === 'string'
-          ? rules.required
-          : 'This field is required'
-      const empty =
-        value === '' ||
-        value === undefined ||
-        value === null ||
-        (Array.isArray(value) && value.length === 0) ||
-        (field.renderer === 'checkbox' && !value)
-      if (empty) return msg
-    }
-    if (rules.minLength && typeof rules.minLength.value === 'number') {
-      if (
-        (typeof value === 'string' || Array.isArray(value)) &&
-        value.length < rules.minLength.value
-      )
-        return (
-          rules.minLength.message ||
-          `Minimum length is ${rules.minLength.value}`
-        )
-    }
-    if (rules.maxLength && typeof rules.maxLength.value === 'number') {
-      if (
-        (typeof value === 'string' || Array.isArray(value)) &&
-        value.length > rules.maxLength.value
-      )
-        return (
-          rules.maxLength.message ||
-          `Maximum length is ${rules.maxLength.value}`
-        )
-    }
-    if (rules.pattern && rules.pattern.value) {
-      try {
-        let rx: RegExp
-        const p = rules.pattern.value
-        if (p instanceof RegExp) rx = p
-        else rx = new RegExp(String(p))
-        if (typeof value === 'string' && !rx.test(value))
-          return rules.pattern.message || 'Invalid format'
-      } catch (err) {
-        // ignore invalid regex
-      }
-    }
-    if (rules.min && typeof rules.min.value === 'number') {
-      if (typeof value === 'number' && value < rules.min.value)
-        return rules.min.message || `Minimum is ${rules.min.value}`
-    }
-    if (rules.max && typeof rules.max.value === 'number') {
-      if (typeof value === 'number' && value > rules.max.value)
-        return rules.max.message || `Maximum is ${rules.max.value}`
-    }
-    if (typeof rules.validate === 'function') {
-      try {
-        const res = rules.validate(value, formState)
-        if (res === false) return 'Invalid value'
-        if (typeof res === 'string') return res
-      } catch (err) {
-        // ignore validation exceptions
-      }
-    }
-
-    return undefined
+    return validateFieldRule(field, value, formState)
   }
 
   function runValidation(fieldId: string): string | undefined {
@@ -424,17 +89,47 @@ export default function FormBuilder({ formProps }: FormBuilderProps) {
     return err
   }
 
+  const renderFieldBlock = (fieldId: string) => {
+    const field = fieldsMap[fieldId]
+    if (!field) return null
+    if (!evaluateVisible(field.visibleWhen, formState)) return null
+
+    return (
+      <div key={fieldId}>
+        <FieldRenderer
+          field={field}
+          value={formState[fieldId]}
+          error={errors[fieldId]}
+          onChange={(value) => setFieldValue(fieldId, value)}
+          onBlur={() => runValidation(fieldId)}
+        />
+      </div>
+    )
+  }
+
   const renderLayoutNode = (node: any, path = ''): any => {
     if (!node) return null
     const key = node.id ?? `${path}-${node.kind ?? 'node'}`
+    const spacingMap: Record<string, number> = { sm: 8, md: 12, lg: 20 }
+    const nodeClassName = node.className ?? ''
+    const nodeStyles = node.styles ?? {}
     if (node.kind === 'field') {
       return <div key={key}>{renderFieldBlock(node.fieldId)}</div>
     }
     if (node.kind === 'grid') {
       const cols = node.cols ?? 2
-      const style = { gridTemplateColumns: `repeat(${cols}, 1fr)` }
+      const gap = spacingMap[node.spacing] ?? 12
+      const style: any = {
+        gridTemplateColumns: `repeat(${cols}, 1fr)`,
+        gap: `${gap}px`,
+        ...nodeStyles,
+      }
       return (
-        <div key={key} className={styles['form-grid']} style={style}>
+        <div
+          key={key}
+          className={`${styles['form-grid']} ${nodeClassName}`}
+          style={style}
+        >
           {node.children?.map((child: any, idx: number) => {
             const span = child?.colSpan ?? 1
             const childKey = `${key}-${idx}`
@@ -455,10 +150,11 @@ export default function FormBuilder({ formProps }: FormBuilderProps) {
         return (
           <section
             key={key}
-            className={styles['form-section']}
+            className={`${styles['form-section']} ${nodeClassName}`}
             data-with-divider={node.withDivider ? 'true' : 'false'}
             data-collapsible={node.collapsible ? 'true' : 'false'}
             data-collapsed={isCollapsed ? 'true' : 'false'}
+            style={nodeStyles}
           >
             {node.title && (
               <div
@@ -513,8 +209,13 @@ export default function FormBuilder({ formProps }: FormBuilderProps) {
         )
       }
 
+      const stackGap = spacingMap[node.spacing] ?? 12
       return (
-        <div key={key} className={styles['form-stack']}>
+        <div
+          key={key}
+          className={`${styles['form-stack']} ${nodeClassName}`}
+          style={{ gap: `${stackGap}px`, ...nodeStyles }}
+        >
           {node.title && <h3>{node.title}</h3>}
           {node.children?.map((child: any, idx: number) =>
             renderLayoutNode(child, `${path}-${idx}`),
@@ -535,7 +236,7 @@ export default function FormBuilder({ formProps }: FormBuilderProps) {
     e.preventDefault()
     const newErrors: Record<string, string> = {}
     Object.entries(fieldsMap).forEach(([fid, f]) => {
-      if (!evaluateVisible(f.visibleWhen)) return
+      if (!evaluateVisible(f.visibleWhen, formState)) return
       const err = validateField(f, formState[fid])
       if (err) newErrors[fid] = err
     })
@@ -590,12 +291,19 @@ export default function FormBuilder({ formProps }: FormBuilderProps) {
           aria-live="assertive"
           className={styles['form-global-error']}
         >
-          <strong>{Object.keys(errors).length} errors found.</strong>
-          <ul>
-            {Object.entries(errors).map(([k, v]) => (
-              <li key={k}>{v}</li>
-            ))}
-          </ul>
+          <span className={styles['error-icon']} aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+              <path d="M320 64C334.7 64 348.2 72.1 355.2 85L571.2 485C577.9 497.4 577.6 512.4 570.4 524.5C563.2 536.6 550.1 544 536 544L104 544C89.9 544 76.8 536.6 69.6 524.5C62.4 512.4 62.1 497.4 68.8 485L284.8 85C291.8 72.1 305.3 64 320 64zM320 416C302.3 416 288 430.3 288 448C288 465.7 302.3 480 320 480C337.7 480 352 465.7 352 448C352 430.3 337.7 416 320 416zM320 224C301.8 224 287.3 239.5 288.6 257.7L296 361.7C296.9 374.2 307.4 384 319.9 384C332.5 384 342.9 374.3 343.8 361.7L351.2 257.7C352.5 239.5 338.1 224 319.8 224z" />
+            </svg>
+          </span>
+          <div>
+            <strong>{Object.keys(errors).length} errors found.</strong>
+            <ul>
+              {Object.entries(errors).map(([k, v]) => (
+                <li key={k}>{v}</li>
+              ))}
+            </ul>
+          </div>
         </div>
       )}
       <h1>{formProps.meta.title}</h1>
@@ -606,7 +314,8 @@ export default function FormBuilder({ formProps }: FormBuilderProps) {
           ? formProps.layout.map((layout, li) => (
               <section
                 key={layout.id ?? li}
-                className={styles['form-layout-section']}
+                className={`${styles['form-layout-section']} ${layout.className ?? ''}`}
+                style={layout.styles ?? {}}
               >
                 {layout.title && (
                   <h2 className={styles['layout-title']}>{layout.title}</h2>
